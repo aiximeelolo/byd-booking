@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BYD Dolphin - ระบบจองที่นั่ง</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .date-selector {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .date-selector label {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .date-selector input {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .date-selector input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .current-date {
+            background: #667eea;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            padding: 40px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .date-selector {
+                flex-direction: column;
+            }
+        }
+
+        .seat-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .seat-section h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .car-layout {
+            background: #f8f9fa;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .front-indicator {
+            text-align: center;
+            padding: 10px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .seat-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .seat-row.front {
+            justify-content: space-between;
+        }
+
+        .seat-row.back {
+            justify-content: center;
+        }
+
+        .seat {
+            width: 70px;
+            height: 75px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+            padding: 5px;
+        }
+
+        .seat:hover:not(.booked) {
+            border-color: #667eea;
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.2);
+            transform: scale(1.05);
+        }
+
+        .seat.available {
+            background: white;
+            color: #333;
+            border-color: #ddd;
+        }
+
+        .seat.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .seat.booked {
+            background: #ffc107;
+            color: #333;
+            border-color: #ff9800;
+            cursor: not-allowed;
+        }
+
+        .seat.driver {
+            background: #764ba2;
+            color: white;
+            border-color: #764ba2;
+            cursor: not-allowed;
+            font-size: 11px;
+        }
+
+        .seat-label {
+            font-size: 10px;
+            margin-top: 2px;
+        }
+
+        .seat-passenger {
+            font-size: 9px;
+            margin-top: 2px;
+            font-style: italic;
+            max-width: 65px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .driver-label {
+            margin-left: 10px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #764ba2;
+        }
+
+        .rear-indicator {
+            text-align: center;
+            padding: 10px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            margin: 15px 0;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .legend-box.available {
+            background: white;
+        }
+
+        .legend-box.selected {
+            background: #667eea;
+            border-color: #667eea;
+        }
+
+        .legend-box.booked {
+            background: #ffc107;
+            border-color: #ff9800;
+        }
+
+        .form-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-section h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .booking-form {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #ddd;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .selected-seat {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .selected-seat.empty {
+            color: #999;
+            font-weight: normal;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: #999;
+        }
+
+        .seat-list {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .seat-item {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .seat-item:last-child {
+            border-bottom: none;
+        }
+
+        .seat-item-seat {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .seat-item-name {
+            flex: 1;
+            margin-left: 12px;
+            color: #333;
+        }
+
+        .seat-item-remove {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s ease;
+        }
+
+        .seat-item-remove:hover {
+            background: #ee5a52;
+        }
+
+        .empty-message {
+            padding: 20px;
+            text-align: center;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-clear {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-clear:hover {
+            background: #d0d0d0;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid #c3e6cb;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .info-badge {
+            background: #e7f3ff;
+            color: #0066cc;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-top: 10px;
+            border-left: 4px solid #0066cc;
+        }
+
+        .booking-list {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .booking-list h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .booking-item {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .booking-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .booking-seat {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        .booking-name {
+            color: #333;
+            margin-top: 4px;
+            font-size: 13px;
+        }
+
+        .booking-phone {
+            color: #999;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .no-booking {
+            padding: 20px;
+            text-align: center;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .date-info {
+            background: #e7f3ff;
+            color: #0066cc;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            border-left: 4px solid #0066cc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 BYD Dolphin</h1>
+            <p>ระบบจองที่นั่ง - ไม่มีค่าใช้งาน</p>
+        </div>
+
+        <div class="date-selector">
+            <label for="bookingDate">เลือกวันที่จอง:</label>
+            <input type="date" id="bookingDate">
+            <div class="current-date" id="dateDisplay"></div>
+        </div>
+
+        <div class="main-content">
+            <!-- Seat Selection Section -->
+            <div class="seat-section" style="grid-column: 1 / 2;">
+                <h2>เลือกที่นั่ง</h2>
+                
+                <div class="car-layout">
+                    <div class="front-indicator">🚗 หน้ารถ</div>
+                    
+                    <!-- Front Row (2 seats) -->
+                    <div class="seat-row front">
+                        <button class="seat available" data-seat="A1" onclick="toggleSeat(this)">
+                            <span>A1</span>
+                            <span class="seat-label">หน้า-ซ้าย</span>
+                        </button>
+                        <div style="display: flex; align-items: center; flex-direction: column;">
+                            <button class="seat driver">
+                                <span>D</span>
+                                <span class="seat-label">คนขับ</span>
+                            </button>
+                            <div class="driver-label">หน้า-ขวา</div>
+                        </div>
+                    </div>
+
+                    <div class="rear-indicator">🚗 ด้านหลัง</div>
+                    
+                    <!-- Back Row (4 seats) -->
+                    <div class="seat-row back">
+                        <button class="seat available" data-seat="B1" onclick="toggleSeat(this)">
+                            <span>B1</span>
+                            <span class="seat-label">หลัง-ซ้าย</span>
+                        </button>
+                        <button class="seat available" data-seat="B2" onclick="toggleSeat(this)">
+                            <span>B2</span>
+                            <span class="seat-label">หลัง-กลาง1</span>
+                        </button>
+                        <button class="seat available" data-seat="B3" onclick="toggleSeat(this)">
+                            <span>B3</span>
+                            <span class="seat-label">หลัง-กลาง2</span>
+                        </button>
+                        <button class="seat available" data-seat="B4" onclick="toggleSeat(this)">
+                            <span>B4</span>
+                            <span class="seat-label">หลัง-ขวา</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-box available"></div>
+                        <span>ว่าง</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-box selected"></div>
+                        <span>เลือก</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-box booked"></div>
+                        <span>จองแล้ว</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Form Section -->
+            <div class="form-section" style="grid-column: 2 / 3;">
+                <h2>ข้อมูลผู้โดยสาร</h2>
+                
+                <div class="booking-form">
+                    <div class="date-info" id="dateInfo"></div>
+
+                    <div class="form-group">
+                        <label>ที่นั่ง</label>
+                        <div class="selected-seat empty" id="currentSeat">ยังไม่เลือก</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>ชื่อผู้โดยสาร *</label>
+                        <input type="text" id="passengerName" placeholder="กรุณาใส่ชื่อผู้โดยสาร" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>เบอร์โทรศัพท์ (ไม่บังคับ)</label>
+                        <input type="tel" id="passengerPhone" placeholder="เช่น 0812345678" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>รายการจองที่นั่ง</label>
+                        <div class="seat-list" id="seatList">
+                            <div class="empty-message">ยังไม่มีการเลือกที่นั่ง</div>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="btn-clear" onclick="clearAll()">ล้างข้อมูล</button>
+                        <button class="btn-submit" id="submitBtn" onclick="submitBooking()" disabled>ยืนยันการจอง</button>
+                    </div>
+
+                    <div class="success-message" id="successMessage">
+                        ✅ การจองสำเร็จ! ผู้โดยสารได้รับชื่อเสียบไปแล้ว
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking List Section -->
+            <div style="grid-column: 3 / 4;">
+                <h2 style="font-size: 20px; margin-bottom: 20px; color: #333;">ผู้ที่จองแล้ว</h2>
+                <div class="booking-list">
+                    <div id="bookingListContainer">
+                        <div class="no-booking">ยังไม่มีการจองที่นั่ง</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data storage: dates -> seats -> {name, phone}
+        const allBookings = {};
+        let currentDate = new Date().toISOString().split('T')[0];
+        const selectedSeats = new Map();
+
+        function setToday() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('bookingDate').value = today;
+            currentDate = today;
+            loadBookingsForDate();
+            updateDateDisplay();
+        }
+
+        function formatDateThai(dateStr) {
+            const date = new Date(dateStr + 'T00:00:00');
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            return date.toLocaleDateString('th-TH', options);
+        }
+
+        function updateDateDisplay() {
+            const dateDisplay = document.getElementById('dateDisplay');
+            const dateInfo = document.getElementById('dateInfo');
+            const thaiDate = formatDateThai(currentDate);
+            dateDisplay.textContent = thaiDate;
+            dateInfo.textContent = `📅 ${thaiDate}`;
+        }
+
+        function loadBookingsForDate() {
+            // Clear current selections
+            selectedSeats.clear();
+            document.querySelectorAll('.seat.selected').forEach(seat => {
+                seat.classList.remove('selected');
+                seat.classList.add('available');
+            });
+            document.querySelectorAll('.seat.booked').forEach(seat => {
+                seat.classList.remove('booked');
+                seat.classList.add('available');
+                seat.disabled = false;
+                seat.innerHTML = `
+                    <span>${seat.dataset.seat}</span>
+                    <span class="seat-label">${seat.dataset.label}</span>
+                `;
+            });
+
+            // Load bookings for current date
+            if (currentDate in allBookings) {
+                Object.entries(allBookings[currentDate]).forEach(([seatId, data]) => {
+                    const button = document.querySelector(`[data-seat="${seatId}"]`);
+                    if (button) {
+                        button.classList.add('booked');
+                        button.classList.remove('available');
+                        button.disabled = true;
+                        button.innerHTML = `
+                            <span>${seatId}</span>
+                            <span class="seat-passenger">${data.name}</span>
+                        `;
+                    }
+                });
+            }
+
+            document.getElementById('passengerName').value = '';
+            document.getElementById('passengerPhone').value = '';
+            document.getElementById('currentSeat').textContent = 'ยังไม่เลือก';
+            document.getElementById('currentSeat').classList.add('empty');
+            document.getElementById('successMessage').classList.remove('show');
+            updateUI();
+        }
+
+        function toggleSeat(button) {
+            const seatId = button.dataset.seat;
+
+            // Check if booked for current date
+            if (currentDate in allBookings && seatId in allBookings[currentDate]) {
+                return;
+            }
+
+            if (selectedSeats.has(seatId)) {
+                selectedSeats.delete(seatId);
+                button.classList.remove('selected');
+                button.classList.add('available');
+            } else {
+                selectedSeats.set(seatId, '');
+                button.classList.add('selected');
+                button.classList.remove('available');
+                document.getElementById('currentSeat').textContent = seatId;
+                document.getElementById('currentSeat').classList.remove('empty');
+                document.getElementById('passengerName').focus();
+            }
+
+            updateUI();
+        }
+
+        function updateUI() {
+            const seatList = document.getElementById('seatList');
+            if (selectedSeats.size === 0) {
+                seatList.innerHTML = '<div class="empty-message">ยังไม่มีการเลือกที่นั่ง</div>';
+            } else {
+                let html = '';
+                const sortedSeats = Array.from(selectedSeats.keys()).sort();
+                sortedSeats.forEach(seat => {
+                    const name = selectedSeats.get(seat) || 'ยังไม่ได้ใส่ชื่อ';
+                    html += `
+                        <div class="seat-item">
+                            <span class="seat-item-seat">${seat}</span>
+                            <span class="seat-item-name">${name}</span>
+                            <button class="seat-item-remove" onclick="removeSeat('${seat}')">ลบ</button>
+                        </div>
+                    `;
+                });
+                seatList.innerHTML = html;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = selectedSeats.size === 0 || !isFormValid();
+
+            updateBookingList();
+        }
+
+        function updateBookingList() {
+            const container = document.getElementById('bookingListContainer');
+            if (!(currentDate in allBookings) || Object.keys(allBookings[currentDate]).length === 0) {
+                container.innerHTML = '<div class="no-booking">ยังไม่มีการจองที่นั่ง</div>';
+            } else {
+                let html = '';
+                const sortedSeats = Object.entries(allBookings[currentDate])
+                    .sort((a, b) => a[0].localeCompare(b[0]));
+                
+                sortedSeats.forEach(([seat, data]) => {
+                    let phoneHtml = '';
+                    if (data.phone) {
+                        phoneHtml = `<div class="booking-phone">${data.phone}</div>`;
+                    }
+                    html += `
+                        <div class="booking-item">
+                            <div class="booking-seat">ที่ ${seat}</div>
+                            <div class="booking-name">${data.name}</div>
+                            ${phoneHtml}
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            }
+        }
+
+        function isFormValid() {
+            const name = document.getElementById('passengerName').value.trim();
+            return selectedSeats.size > 0 && name.length > 0;
+        }
+
+        function removeSeat(seat) {
+            selectedSeats.delete(seat);
+            const button = document.querySelector(`[data-seat="${seat}"]`);
+            if (button) {
+                button.classList.remove('selected');
+                button.classList.add('available');
+            }
+            updateUI();
+        }
+
+        function clearAll() {
+            selectedSeats.clear();
+            document.getElementById('passengerName').value = '';
+            document.getElementById('passengerPhone').value = '';
+            document.getElementById('currentSeat').textContent = 'ยังไม่เลือก';
+            document.getElementById('currentSeat').classList.add('empty');
+            document.getElementById('successMessage').classList.remove('show');
+            
+            document.querySelectorAll('.seat.selected').forEach(seat => {
+                seat.classList.remove('selected');
+                seat.classList.add('available');
+            });
+            
+            updateUI();
+        }
+
+        function submitBooking() {
+            const name = document.getElementById('passengerName').value.trim();
+            const phone = document.getElementById('passengerPhone').value.trim();
+
+            if (selectedSeats.size === 0 || !name) {
+                alert('กรุณาเลือกที่นั่งและใส่ชื่อผู้โดยสาร');
+                return;
+            }
+
+            // Initialize date in allBookings if not exists
+            if (!(currentDate in allBookings)) {
+                allBookings[currentDate] = {};
+            }
+
+            // Mark seats as booked
+            selectedSeats.forEach((_, seat) => {
+                allBookings[currentDate][seat] = { name: name, phone: phone };
+                const button = document.querySelector(`[data-seat="${seat}"]`);
+                if (button) {
+                    button.classList.remove('selected');
+                    button.classList.add('booked');
+                    button.disabled = true;
+                    button.innerHTML = `
+                        <span>${seat}</span>
+                        <span class="seat-passenger">${name}</span>
+                    `;
+                }
+            });
+
+            // Show success message
+            document.getElementById('successMessage').classList.add('show');
+
+            // Reset form
+            setTimeout(() => {
+                clearAll();
+                document.getElementById('successMessage').classList.remove('show');
+            }, 2000);
+
+            // Save to localStorage
+            localStorage.setItem('bydDolphinBookings', JSON.stringify(allBookings));
+        }
+
+        document.getElementById('bookingDate').addEventListener('change', (e) => {
+            currentDate = e.target.value;
+            updateDateDisplay();
+            loadBookingsForDate();
+        });
+
+        document.getElementById('passengerName').addEventListener('input', () => {
+            const submitBtn = document.getElementById('submitBtn');
+            const name = document.getElementById('passengerName').value.trim();
+            submitBtn.disabled = selectedSeats.size === 0 || !name;
+        });
+
+        // Initialize
+        function init() {
+            // Load from localStorage
+            const saved = localStorage.getItem('bydDolphinBookings');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    Object.assign(allBookings, parsed);
+                } catch (e) {
+                    console.error('Failed to load bookings', e);
+                }
+            }
+
+            setToday();
+        }
+
+        // Store seat labels for resetting
+        document.querySelectorAll('[data-seat]').forEach(seat => {
+            seat.dataset.label = seat.querySelector('.seat-label').textContent;
+        });
+
+        init();
+    </script>
+</body>
+</html>
